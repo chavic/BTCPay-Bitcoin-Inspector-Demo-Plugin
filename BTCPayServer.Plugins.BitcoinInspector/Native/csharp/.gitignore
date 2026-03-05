@@ -1,0 +1,13 @@
+# Generated bindings
+src/*.cs
+!src/.gitkeep
+
+# Native artifacts
+lib/*.so
+lib/*.dylib
+lib/*.dll
+!lib/.gitkeep
+
+# Build outputs
+bin/
+obj/

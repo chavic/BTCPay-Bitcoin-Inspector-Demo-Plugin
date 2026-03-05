@@ -452,3 +452,6 @@ $RECYCLE.BIN/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# Rust native core build output
+BTCPayServer.Plugins.BitcoinInspector/Native/target/

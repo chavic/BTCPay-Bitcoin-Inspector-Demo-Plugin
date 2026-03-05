@@ -1,0 +1,4 @@
+[bindings.csharp]
+namespace = "BTCPayServer.Plugins.BitcoinInspector.Native"
+cdylib_name = "bitcoin_inspector_native"
+global_methods_class_name = "BitcoinInspectorNative"

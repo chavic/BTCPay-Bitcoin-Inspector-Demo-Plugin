@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- UniFFI-generated bindings use pointers and require unsafe enabled. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <!-- Plugin specific properties -->
   <PropertyGroup>
-    <Product>BTCPay Server Plugin Template</Product>
-    <Description>A template for your own BTCPay Server plugin.</Description>
+    <Product>BTCPay Server Bitcoin Inspector</Product>
+    <Description>Bitcoin Inspector plugin for BTCPay Server.</Description>
     <Version>1.0.0</Version>
   </PropertyGroup>
 
@@ -54,4 +56,25 @@
     <ProjectReference Include="..\btcpayserver\BTCPayServer\BTCPayServer.csproj" />
     <EmbeddedResource Include="Resources\**" />
   </ItemGroup>
+
+  <!-- Keep csharp interop tests/build artifacts out of plugin compilation. -->
+  <ItemGroup>
+    <Compile Remove="Native/csharp/tests/**/*.cs" />
+    <Compile Remove="Native/csharp/obj/**/*.cs" />
+    <Compile Remove="Native/csharp/bin/**/*.cs" />
+  </ItemGroup>
+
+  <!-- Copy Rust native artifacts into build output when present. -->
+  <Target Name="CopyNativeLibrariesToBuildOutput" AfterTargets="Build">
+    <Copy SourceFiles="Native/csharp/lib/libbitcoin_inspector_native.so" DestinationFolder="$(TargetDir)" Condition="Exists('Native/csharp/lib/libbitcoin_inspector_native.so')" />
+    <Copy SourceFiles="Native/csharp/lib/libbitcoin_inspector_native.dylib" DestinationFolder="$(TargetDir)" Condition="Exists('Native/csharp/lib/libbitcoin_inspector_native.dylib')" />
+    <Copy SourceFiles="Native/csharp/lib/bitcoin_inspector_native.dll" DestinationFolder="$(TargetDir)" Condition="Exists('Native/csharp/lib/bitcoin_inspector_native.dll')" />
+  </Target>
+
+  <!-- Copy Rust native artifacts into publish output when present. -->
+  <Target Name="CopyNativeLibrariesToPublishOutput" AfterTargets="Publish">
+    <Copy SourceFiles="Native/csharp/lib/libbitcoin_inspector_native.so" DestinationFolder="$(PublishDir)" Condition="Exists('Native/csharp/lib/libbitcoin_inspector_native.so')" />
+    <Copy SourceFiles="Native/csharp/lib/libbitcoin_inspector_native.dylib" DestinationFolder="$(PublishDir)" Condition="Exists('Native/csharp/lib/libbitcoin_inspector_native.dylib')" />
+    <Copy SourceFiles="Native/csharp/lib/bitcoin_inspector_native.dll" DestinationFolder="$(PublishDir)" Condition="Exists('Native/csharp/lib/bitcoin_inspector_native.dll')" />
+  </Target>
 </Project>

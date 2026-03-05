@@ -1,0 +1,21 @@
+[package]
+name = "bitcoin-inspector-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = []
+csharp = ["dep:uniffi-bindgen-cs"]
+
+[lib]
+name = "bitcoin_inspector_native"
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+
+[dependencies]
+uniffi = { version = "0.30.0", features = ["cli"] }
+uniffi-bindgen-cs = { path = "/home/victor/Workspace/_Uniffi/uniffi-bindgen-cs/bindgen", optional = true }
