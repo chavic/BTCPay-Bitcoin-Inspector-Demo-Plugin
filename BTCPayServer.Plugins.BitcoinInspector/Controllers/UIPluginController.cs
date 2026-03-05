@@ -1,33 +1,39 @@
-using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using BTCPayServer.Abstractions.Constants;
 using BTCPayServer.Client;
-using BTCPayServer.Plugins.BitcoinInspector.Data;
 using BTCPayServer.Plugins.BitcoinInspector.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BTCPayServer.Plugins.BitcoinInspector;
 
-[Route("~/plugins/bitcoin-inspector")]
-[Authorize(AuthenticationSchemes = AuthenticationSchemes.Cookie, Policy = Policies.CanViewProfile)]
+[Route("~/plugins/rustinspector")]
+[Authorize(AuthenticationSchemes = AuthenticationSchemes.Cookie, Policy = Policies.CanModifyServerSettings)]
 public class UIPluginController : Controller
 {
-    private readonly MyPluginService _PluginService;
+    private readonly RustInspectorService _rustInspectorService;
 
-    public UIPluginController(MyPluginService PluginService)
+    public UIPluginController(RustInspectorService rustInspectorService)
     {
-        _PluginService = PluginService;
+        _rustInspectorService = rustInspectorService;
     }
 
-    // GET
-    public async Task<IActionResult> Index()
+    [HttpGet("")]
+    public IActionResult Index()
     {
-        return View(new PluginPageViewModel { Data = await _PluginService.Get() });
+        return View(new PluginPageViewModel
+        {
+            NativeVersion = _rustInspectorService.GetVersion(),
+        });
+    }
+
+    [HttpGet("inspect")]
+    public async Task<IActionResult> Inspect([FromQuery] string input, CancellationToken cancellationToken = default)
+    {
+        var json = await _rustInspectorService.InspectAsync(input ?? string.Empty, cancellationToken);
+        return Content(json, "application/json");
     }
 }
 
-public class PluginPageViewModel
-{
-    public List<PluginData> Data { get; set; }
-}
+public class PluginPageViewModel { public string NativeVersion { get; set; } = string.Empty; }

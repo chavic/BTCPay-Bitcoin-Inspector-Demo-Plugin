@@ -2,6 +2,8 @@
 
 This folder contains UniFFI-generated C# bindings for the plugin native Rust crate.
 
+The plugin itself uses direct P/Invoke calls to `rd_version`, `rd_inspect`, and `rd_string_free`.
+
 ## Generate bindings
 
 From this directory:

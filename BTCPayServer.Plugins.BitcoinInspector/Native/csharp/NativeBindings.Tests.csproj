@@ -9,7 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="src/bitcoin_inspector_native.cs" />
+    <Compile Include="../../Services/RustInspectorNative.cs" Link="Services/RustInspectorNative.cs" />
+    <Compile Include="../../Services/RustInspectorService.cs" Link="Services/RustInspectorService.cs" />
     <Compile Include="tests/**/*.cs" />
   </ItemGroup>
 
@@ -28,7 +29,7 @@
     <Copy SourceFiles="lib/bitcoin_inspector_native.dll" DestinationFolder="$(TargetDir)" Condition="Exists('lib/bitcoin_inspector_native.dll')" />
   </Target>
 
-  <Target Name="EnsureBindingsGenerated" BeforeTargets="BeforeBuild">
-    <Error Condition="!Exists('src/bitcoin_inspector_native.cs')" Text="Missing generated bindings. Run csharp/scripts/generate_bindings.sh (or .ps1 on Windows)." />
+  <Target Name="EnsureNativeLibraryPresent" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('lib/libbitcoin_inspector_native.so') and !Exists('lib/libbitcoin_inspector_native.dylib') and !Exists('lib/bitcoin_inspector_native.dll')" Text="Missing native library. Run csharp/scripts/generate_bindings.sh (or .ps1 on Windows)." />
   </Target>
 </Project>

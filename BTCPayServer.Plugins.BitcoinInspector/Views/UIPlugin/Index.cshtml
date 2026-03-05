@@ -5,21 +5,121 @@
     ViewData.SetActivePage(PluginNavPages.Index, "Bitcoin Inspector");
 }
 <h1>@ViewData["Title"]</h1>
-<p>Here is an image loaded from the plugin</p>
-<p>
-    <a href="https://twitter.com/NicolasDorier/status/1307221679014256640">
-        <img src="/Resources/img/screengrab.png"/>
-    </a>
-</p>
+<p class="text-muted mb-4">Native engine: <code>@Model.NativeVersion</code></p>
 
-<h2>Persisted Data</h2>
-<p>
-    The following is data persisted to the configured database but in an isolated DbContext.
-    Every time you start BTCPay Server with this plugin enabled, a timestamp is logged.
-</p>
-<ul class="list-group">
-    @foreach (var item in Model.Data)
-    {
-        <li class="list-group-item">@item.Id at @item.Timestamp.ToString("F")</li>
-    }
-</ul>
+<div class="mb-3">
+    <label class="form-label" for="inspector-input">Address or BIP21 URI</label>
+    <textarea class="form-control" id="inspector-input" rows="4" placeholder="bitcoin:bc1...?... or 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"></textarea>
+</div>
+<button type="button" class="btn btn-primary mb-4" id="inspector-run">Inspect</button>
+
+<div class="alert alert-danger d-none" id="inspector-error"></div>
+
+<div class="card d-none mb-4" id="inspector-summary-card">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Summary</h5>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Network</dt>
+            <dd class="col-sm-9" id="out-network">-</dd>
+
+            <dt class="col-sm-3">Address Type</dt>
+            <dd class="col-sm-9" id="out-address-type">-</dd>
+
+            <dt class="col-sm-3">scriptPubKey</dt>
+            <dd class="col-sm-9 text-break"><code id="out-script-pub-key">-</code></dd>
+
+            <dt class="col-sm-3">Payjoin URI Param</dt>
+            <dd class="col-sm-9" id="out-pj">-</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card d-none" id="inspector-json-card">
+    <div class="card-body">
+        <h5 class="card-title">JSON</h5>
+        <pre class="mb-0"><code id="inspector-json"></code></pre>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const input = document.getElementById('inspector-input');
+        const runButton = document.getElementById('inspector-run');
+        const errorBox = document.getElementById('inspector-error');
+        const summaryCard = document.getElementById('inspector-summary-card');
+        const jsonCard = document.getElementById('inspector-json-card');
+        const jsonOutput = document.getElementById('inspector-json');
+
+        const outNetwork = document.getElementById('out-network');
+        const outAddressType = document.getElementById('out-address-type');
+        const outScriptPubKey = document.getElementById('out-script-pub-key');
+        const outPj = document.getElementById('out-pj');
+
+        function hideResults() {
+            summaryCard.classList.add('d-none');
+            jsonCard.classList.add('d-none');
+        }
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.remove('d-none');
+            hideResults();
+        }
+
+        function clearError() {
+            errorBox.classList.add('d-none');
+            errorBox.textContent = '';
+        }
+
+        runButton.addEventListener('click', async () => {
+            const value = (input.value || '').trim();
+            if (!value) {
+                showError('Please paste a Bitcoin address or BIP21 URI.');
+                return;
+            }
+
+            clearError();
+            runButton.disabled = true;
+
+            try {
+                const url = `@Url.Action("Inspect", "UIPlugin")?input=${encodeURIComponent(value)}`;
+                const response = await fetch(url, { method: 'GET' });
+                const text = await response.text();
+
+                let payload;
+                try {
+                    payload = JSON.parse(text);
+                } catch {
+                    showError('Inspector returned non-JSON output.');
+                    return;
+                }
+
+                jsonOutput.textContent = JSON.stringify(payload, null, 2);
+                jsonCard.classList.remove('d-none');
+
+                if (!payload.ok) {
+                    showError(payload.error || 'Native inspector returned an error.');
+                    return;
+                }
+
+                const result = payload.result || {};
+                outNetwork.textContent = result.network_guess || '-';
+                outAddressType.textContent = result.address_type || '-';
+                outScriptPubKey.textContent = result.script_pub_key || '-';
+
+                const bip21 = result.bip21 || null;
+                if (bip21 && bip21.has_payjoin) {
+                    outPj.textContent = bip21.pj || 'present';
+                } else {
+                    outPj.textContent = 'not present';
+                }
+
+                summaryCard.classList.remove('d-none');
+            } catch {
+                showError('Failed to call the inspector endpoint.');
+            } finally {
+                runButton.disabled = false;
+            }
+        });
+    })();
+</script>

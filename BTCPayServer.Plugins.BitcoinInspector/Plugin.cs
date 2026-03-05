@@ -15,15 +15,8 @@ public class Plugin : BaseBTCPayServerPlugin
 
     public override void Execute(IServiceCollection services)
     {
-        services.AddSingleton<IUIExtension>(new UIExtension("BitcoinInspectorPluginHeaderNav", "header-nav"));
+        services.AddSingleton<IUIExtension>(new UIExtension("BitcoinInspectorServerNav", "server-nav"));
         services.AddHostedService<ApplicationPartsLogger>();
-        services.AddHostedService<PluginMigrationRunner>();
-        services.AddSingleton<MyPluginService>();
-        services.AddSingleton<MyPluginDbContextFactory>();
-        services.AddDbContext<MyPluginDbContext>((provider, o) =>
-        {
-            var factory = provider.GetRequiredService<MyPluginDbContextFactory>();
-            factory.ConfigureBuilder(o);
-        });
+        services.AddSingleton<RustInspectorService>();
     }
 }

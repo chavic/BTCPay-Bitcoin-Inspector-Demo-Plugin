@@ -19,3 +19,7 @@ bash BTCPayServer.Plugins.BitcoinInspector/Native/csharp/scripts/generate_bindin
 The setup uses the local C# generator at:
 
 `/home/victor/Workspace/_Uniffi/uniffi-bindgen-cs/bindgen`
+
+Main inspection endpoint:
+
+`GET /plugins/rustinspector/inspect?input=...`
