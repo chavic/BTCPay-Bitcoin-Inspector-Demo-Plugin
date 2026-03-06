@@ -9,9 +9,14 @@
 
 <style>
     #inspector-json {
-        resize: vertical;
-        overflow: hidden;
-        white-space: pre;
+        margin: 0;
+        padding: 0.75rem;
+        border: 1px solid var(--btcpay-border-color, var(--bs-border-color));
+        border-radius: var(--bs-border-radius);
+        background-color: var(--btcpay-body-bg, var(--bs-body-bg));
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     #out-script-pub-key,
@@ -51,7 +56,7 @@
 <div class="card d-none" id="inspector-json-card">
     <div class="card-body">
         <h5 class="card-title">JSON</h5>
-        <textarea class="form-control font-monospace" id="inspector-json" rows="14" readonly spellcheck="false"></textarea>
+        <pre class="font-monospace mb-0" id="inspector-json"></pre>
     </div>
 </div>
 
@@ -69,16 +74,10 @@
         const outScriptPubKey = document.getElementById('out-script-pub-key');
         const outPj = document.getElementById('out-pj');
 
-        function resizeJsonOutput() {
-            jsonOutput.style.height = 'auto';
-            jsonOutput.style.height = `${jsonOutput.scrollHeight}px`;
-        }
-
         function hideResults() {
             summaryCard.classList.add('d-none');
             jsonCard.classList.add('d-none');
-            jsonOutput.value = '';
-            jsonOutput.style.height = '';
+            jsonOutput.textContent = '';
         }
 
         function showError(message) {
@@ -115,8 +114,7 @@
                     return;
                 }
 
-                jsonOutput.value = JSON.stringify(payload, null, 2);
-                resizeJsonOutput();
+                jsonOutput.textContent = JSON.stringify(payload, null, 2);
                 jsonCard.classList.remove('d-none');
 
                 if (!payload.ok) {
