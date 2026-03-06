@@ -7,6 +7,20 @@
 <h1>@ViewData["Title"]</h1>
 <p class="text-muted mb-4">Native engine: <code>@Model.NativeVersion</code></p>
 
+<style>
+    #inspector-json {
+        resize: vertical;
+        overflow: hidden;
+        white-space: pre;
+    }
+
+    #out-script-pub-key,
+    #out-pj {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+</style>
+
 <div class="mb-3">
     <label class="form-label" for="inspector-input">Address or BIP21 URI</label>
     <textarea class="form-control" id="inspector-input" rows="4" placeholder="bitcoin:bc1...?... or 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"></textarea>
@@ -26,7 +40,7 @@
             <dd class="col-sm-9" id="out-address-type">-</dd>
 
             <dt class="col-sm-3">scriptPubKey</dt>
-            <dd class="col-sm-9 text-break"><code id="out-script-pub-key">-</code></dd>
+            <dd class="col-sm-9 text-break"><span class="font-monospace" id="out-script-pub-key">-</span></dd>
 
             <dt class="col-sm-3">Payjoin URI Param</dt>
             <dd class="col-sm-9" id="out-pj">-</dd>
@@ -37,7 +51,7 @@
 <div class="card d-none" id="inspector-json-card">
     <div class="card-body">
         <h5 class="card-title">JSON</h5>
-        <pre class="mb-0"><code id="inspector-json"></code></pre>
+        <textarea class="form-control font-monospace" id="inspector-json" rows="14" readonly spellcheck="false"></textarea>
     </div>
 </div>
 
@@ -55,9 +69,16 @@
         const outScriptPubKey = document.getElementById('out-script-pub-key');
         const outPj = document.getElementById('out-pj');
 
+        function resizeJsonOutput() {
+            jsonOutput.style.height = 'auto';
+            jsonOutput.style.height = `${jsonOutput.scrollHeight}px`;
+        }
+
         function hideResults() {
             summaryCard.classList.add('d-none');
             jsonCard.classList.add('d-none');
+            jsonOutput.value = '';
+            jsonOutput.style.height = '';
         }
 
         function showError(message) {
@@ -94,7 +115,8 @@
                     return;
                 }
 
-                jsonOutput.textContent = JSON.stringify(payload, null, 2);
+                jsonOutput.value = JSON.stringify(payload, null, 2);
+                resizeJsonOutput();
                 jsonCard.classList.remove('d-none');
 
                 if (!payload.ok) {
