@@ -15,6 +15,60 @@ This plugin is intentionally a small demo that proves the full integration path:
 
 It is designed as a "minimum useful vertical slice" before adding larger Bitcoin features.
 
+## What It Does
+
+The plugin takes a user input string from the BTCPay admin UI and returns a normalized JSON result from Rust.
+
+- If input is a Bitcoin address, it reports network guess, address type, and scriptPubKey.
+- If input is a BIP21 URI, it also reports `amount`, `label`, `message`, and `pj` (payjoin URL) when present.
+- If parsing fails, it returns a structured error payload.
+
+Example (address input):
+
+```json
+{
+  "ok": true,
+  "result": {
+    "input_kind": "address",
+    "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+    "network_guess": "mainnet",
+    "address_type": "p2pkh",
+    "script_pub_key": "76a914...88ac"
+  }
+}
+```
+
+Example (BIP21 input with payjoin):
+
+```json
+{
+  "ok": true,
+  "result": {
+    "input_kind": "bip21",
+    "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+    "network_guess": "mainnet",
+    "address_type": "p2pkh",
+    "script_pub_key": "76a914...88ac",
+    "bip21": {
+      "amount": "0.001",
+      "label": "Demo",
+      "message": "Hello",
+      "pj": "https://example.com/pj",
+      "has_payjoin": true
+    }
+  }
+}
+```
+
+Example (invalid input):
+
+```json
+{
+  "ok": false,
+  "error": "invalid bitcoin address: ..."
+}
+```
+
 ## Native Rust Core (UniFFI + C#)
 
 This project is wired to keep plugin core logic in Rust under:
