@@ -36,6 +36,11 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $nativeDir = Resolve-Path (Join-Path $scriptDir "..\..")
 Set-Location $nativeDir
 
+$cargoToml = Get-Content "Cargo.toml" -Raw
+if ($cargoToml -notmatch 'uniffi-bindgen-cs\s*=\s*\{[^}]*git\s*=\s*"https://github.com/chavic/uniffi-bindgen-cs\.git"[^}]*branch\s*=\s*"chavic/uniffi-0-30-csharp-gap-fixes"') {
+    throw "Cargo.toml must pin uniffi-bindgen-cs to https://github.com/chavic/uniffi-bindgen-cs.git branch chavic/uniffi-0-30-csharp-gap-fixes"
+}
+
 Write-Host "Building native core..."
 Invoke-Native cargo build --features csharp --profile dev -j2
 

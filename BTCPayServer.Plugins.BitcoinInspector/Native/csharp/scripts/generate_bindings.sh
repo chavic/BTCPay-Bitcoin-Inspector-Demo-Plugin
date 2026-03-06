@@ -18,6 +18,11 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/../.."
 
+if ! grep -Eq 'uniffi-bindgen-cs\s*=\s*\{[^}]*git\s*=\s*"https://github.com/chavic/uniffi-bindgen-cs\.git"[^}]*branch\s*=\s*"chavic/uniffi-0-30-csharp-gap-fixes"' Cargo.toml; then
+    echo "Cargo.toml must pin uniffi-bindgen-cs to https://github.com/chavic/uniffi-bindgen-cs.git branch chavic/uniffi-0-30-csharp-gap-fixes"
+    exit 1
+fi
+
 echo "Building native core..."
 cargo build --features csharp --profile dev -j2
 

@@ -81,9 +81,9 @@ Generate C# bindings and native artifacts with:
 bash BTCPayServer.Plugins.BitcoinInspector/Native/csharp/scripts/generate_bindings.sh
 ```
 
-The setup uses the local C# generator at:
+The setup uses the GitHub C# generator dependency:
 
-`/home/victor/Workspace/_Uniffi/uniffi-bindgen-cs/bindgen`
+`https://github.com/chavic/uniffi-bindgen-cs` (branch `chavic/uniffi-0-30-csharp-gap-fixes`)
 
 Main inspection endpoint:
 

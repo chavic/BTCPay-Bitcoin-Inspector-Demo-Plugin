@@ -20,9 +20,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\generate_bindings.ps1
 
 Generation builds the Rust library, writes C# sources to `src/`, and copies native artifacts to `lib/`.
 
-The Rust crate is configured to use your local generator at:
+The Rust crate is configured to use the GitHub generator dependency:
 
-`/home/victor/Workspace/_Uniffi/uniffi-bindgen-cs/bindgen`
+`https://github.com/chavic/uniffi-bindgen-cs` (branch `chavic/uniffi-0-30-csharp-gap-fixes`)
 
 ## Run Interop Tests
 

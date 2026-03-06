@@ -1100,6 +1100,7 @@ dependencies = [
 [[package]]
 name = "uniffi-bindgen-cs"
 version = "0.11.0+v0.30.0"
+source = "git+https://github.com/chavic/uniffi-bindgen-cs.git?branch=chavic%2Funiffi-0-30-csharp-gap-fixes#31a0473e69b0412f237b6b5ce05ba7fdf031529b"
 dependencies = [
  "anyhow",
  "askama",
