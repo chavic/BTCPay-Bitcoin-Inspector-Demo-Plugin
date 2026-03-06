@@ -9,8 +9,9 @@ public class RustInspectorService
 
     public string Inspect(string input) => RustInspectorNative.Inspect(input);
 
-    public Task<string> InspectAsync(string input, CancellationToken cancellationToken = default)
+    public async Task<string> InspectAsync(string input, CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => RustInspectorNative.Inspect(input), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return await RustInspectorNative.InspectAsync(input, 0);
     }
 }

@@ -1,6 +1,7 @@
 # Generated bindings
 src/*.cs
 !src/.gitkeep
+!src/bitcoin_inspector_native.cs
 
 # Native artifacts
 lib/*.so

@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="src/**/*.cs" />
     <Compile Include="../../Services/RustInspectorNative.cs" Link="Services/RustInspectorNative.cs" />
     <Compile Include="../../Services/RustInspectorService.cs" Link="Services/RustInspectorService.cs" />
     <Compile Include="tests/**/*.cs" />

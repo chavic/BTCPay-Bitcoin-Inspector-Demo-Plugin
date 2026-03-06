@@ -3,12 +3,9 @@
 use bitcoin::address::NetworkUnchecked;
 use bitcoin::{Address, AddressType, Network};
 use serde::Serialize;
-use std::ffi::{c_char, CStr, CString};
 use std::fmt::Write;
 use std::str::FromStr;
 use url::form_urlencoded;
-
-const VERSION_BYTES: &[u8] = concat!("bitcoin-inspector-native ", env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 
 #[derive(Serialize)]
 struct InspectEnvelope {
@@ -42,41 +39,6 @@ struct Bip21Fields {
     #[serde(skip_serializing_if = "Option::is_none")]
     pj: Option<String>,
     has_payjoin: bool,
-}
-
-#[no_mangle]
-pub extern "C" fn rd_version() -> *const c_char { VERSION_BYTES.as_ptr() as *const c_char }
-
-#[no_mangle]
-pub unsafe extern "C" fn rd_inspect(input: *const c_char) -> *mut c_char {
-    if input.is_null() {
-        return string_to_ptr(error_json("input pointer is null"));
-    }
-
-    let input_str = match unsafe { CStr::from_ptr(input) }.to_str() {
-        Ok(s) => s,
-        Err(_) => return string_to_ptr(error_json("input is not valid UTF-8")),
-    };
-
-    let output = match inspect_input(input_str) {
-        Ok(result) => InspectEnvelope { ok: true, error: None, result: Some(result) },
-        Err(error) => InspectEnvelope { ok: false, error: Some(error), result: None },
-    };
-
-    let json = match serde_json::to_string(&output) {
-        Ok(json) => json,
-        Err(err) => error_json(&format!("failed to serialize result: {err}")),
-    };
-
-    string_to_ptr(json)
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rd_string_free(ptr: *mut c_char) {
-    if ptr.is_null() {
-        return;
-    }
-    let _ = unsafe { CString::from_raw(ptr) };
 }
 
 fn inspect_input(input: &str) -> Result<InspectResult, String> {
@@ -205,18 +167,35 @@ fn error_json(message: &str) -> String {
     .to_string()
 }
 
-fn string_to_ptr(value: String) -> *mut c_char {
-    match CString::new(value) {
-        Ok(value) => value.into_raw(),
-        Err(_) => CString::new(r#"{"ok":false,"error":"response contains interior NUL byte"}"#)
-            .expect("hardcoded JSON error should always be valid CString")
-            .into_raw(),
+fn inspect_json(input: &str) -> String {
+    let output = match inspect_input(input) {
+        Ok(result) => InspectEnvelope { ok: true, error: None, result: Some(result) },
+        Err(error) => InspectEnvelope { ok: false, error: Some(error), result: None },
+    };
+
+    match serde_json::to_string(&output) {
+        Ok(json) => json,
+        Err(err) => error_json(&format!("failed to serialize result: {err}")),
     }
 }
 
 #[uniffi::export]
 pub fn rust_core_version() -> String {
     format!("bitcoin-inspector-native {}", env!("CARGO_PKG_VERSION"))
+}
+
+#[uniffi::export]
+pub fn inspect(input: String) -> String {
+    inspect_json(&input)
+}
+
+#[uniffi::export]
+pub async fn inspect_async(input: String, delay_ms: u16) -> String {
+    let delay = std::time::Duration::from_millis(delay_ms.into());
+    if !delay.is_zero() {
+        std::thread::sleep(delay);
+    }
+    inspect_json(&input)
 }
 
 #[uniffi::export]
