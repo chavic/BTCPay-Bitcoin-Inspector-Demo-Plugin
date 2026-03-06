@@ -61,3 +61,59 @@ Not supported yet:
 - JSON endpoint: `GET /plugins/rustinspector/inspect?input=...`
 
 The page requires an authenticated BTCPay server-admin user (`CanModifyServerSettings`).
+
+## Local Setup and Test
+
+These steps assume Linux and run from the repository root.
+
+1. Install required tooling:
+   - Docker + Docker Compose
+   - .NET 8 SDK/runtime (`dotnet-sdk-8.0`, `dotnet-runtime-8.0`, `aspnet-runtime-8.0`)
+   - Rust toolchain (`cargo`, `rustc`)
+
+2. Ensure submodules are present:
+
+```bash
+git submodule update --init --recursive
+```
+
+3. Start BTCPay dev dependencies:
+
+```bash
+cd btcpayserver/BTCPayServer.Tests
+docker compose up -d dev
+cd ../..
+```
+
+4. Build native artifacts and plugin assembly:
+
+```bash
+bash BTCPayServer.Plugins.BitcoinInspector/Native/csharp/scripts/generate_bindings.sh
+dotnet build BTCPayServer.Plugins.BitcoinInspector/BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug
+```
+
+5. Install plugin into BTCPay local plugin folder:
+
+```bash
+mkdir -p ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector
+cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/BTCPayServer.Plugins.BitcoinInspector.dll \
+  ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
+cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/BTCPayServer.Plugins.BitcoinInspector.deps.json \
+  ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
+cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/libbitcoin_inspector_native.so \
+  ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
+```
+
+6. Run BTCPay:
+
+```bash
+cd btcpayserver
+dotnet run --project BTCPayServer/BTCPayServer.csproj --launch-profile Bitcoin
+```
+
+7. Open UI and test:
+   - Visit `http://localhost:14142`
+   - Register the first admin user (if needed)
+   - Open `http://localhost:14142/plugins/rustinspector`
+   - Try an address input: `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa`
+   - Try a BIP21 input: `bitcoin:1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa?amount=0.001&label=Demo&message=Hello&pj=https%3A%2F%2Fexample.com%2Fpj`
