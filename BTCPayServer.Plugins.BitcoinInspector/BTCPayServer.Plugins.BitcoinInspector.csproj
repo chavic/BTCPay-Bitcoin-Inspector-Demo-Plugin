@@ -19,6 +19,17 @@
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
 
+  <!-- Native generation controls -->
+  <PropertyGroup>
+    <!-- Set to false to skip automatic Rust/C# binding generation and rely on manual script execution. -->
+    <BitcoinInspectorAutoGenerateNativeBindings Condition="'$(BitcoinInspectorAutoGenerateNativeBindings)' == ''">true</BitcoinInspectorAutoGenerateNativeBindings>
+    <BitcoinInspectorGeneratedCs>Native/csharp/src/bitcoin_inspector_native.cs</BitcoinInspectorGeneratedCs>
+    <BitcoinInspectorIsMacOS>$([MSBuild]::IsOSPlatform('OSX'))</BitcoinInspectorIsMacOS>
+    <BitcoinInspectorNativeLibrary Condition="'$(OS)' == 'Windows_NT'">Native/csharp/lib/bitcoin_inspector_native.dll</BitcoinInspectorNativeLibrary>
+    <BitcoinInspectorNativeLibrary Condition="'$(OS)' != 'Windows_NT' and '$(BitcoinInspectorIsMacOS)' == 'true'">Native/csharp/lib/libbitcoin_inspector_native.dylib</BitcoinInspectorNativeLibrary>
+    <BitcoinInspectorNativeLibrary Condition="'$(OS)' != 'Windows_NT' and '$(BitcoinInspectorIsMacOS)' != 'true'">Native/csharp/lib/libbitcoin_inspector_native.so</BitcoinInspectorNativeLibrary>
+  </PropertyGroup>
+
   <!-- This will make sure that referencing BTCPayServer doesn't put any artifact in the published directory -->
   <ItemDefinitionGroup>
     <ProjectReference>
@@ -63,6 +74,19 @@
     <Compile Remove="Native/csharp/obj/**/*.cs" />
     <Compile Remove="Native/csharp/bin/**/*.cs" />
   </ItemGroup>
+
+  <!-- Auto-generate native bindings and native library when sources change. -->
+  <Target Name="GenerateNativeBindingsIfNeeded"
+          BeforeTargets="CoreCompile"
+          Condition="'$(BitcoinInspectorAutoGenerateNativeBindings)' == 'true' and Exists('Native/Cargo.toml')"
+          Inputs="Native/Cargo.toml;Native/Cargo.lock;Native/uniffi.toml;Native/uniffi-bindgen.rs;Native/src/lib.rs;Native/csharp/scripts/generate_bindings.sh;Native/csharp/scripts/generate_bindings.ps1"
+          Outputs="$(BitcoinInspectorGeneratedCs);$(BitcoinInspectorNativeLibrary)">
+    <Message Text="Bitcoin Inspector: generating native bindings and artifacts..." Importance="high" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'"
+          Command="powershell -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Native\csharp\scripts\generate_bindings.ps1&quot;" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'"
+          Command="bash &quot;$(MSBuildProjectDirectory)/Native/csharp/scripts/generate_bindings.sh&quot;" />
+  </Target>
 
   <!-- Copy Rust native artifacts into build output when present. -->
   <Target Name="CopyNativeLibrariesToBuildOutput" AfterTargets="Build">

@@ -81,6 +81,9 @@ Generate C# bindings and native artifacts with:
 bash BTCPayServer.Plugins.BitcoinInspector/Native/csharp/scripts/generate_bindings.sh
 ```
 
+`dotnet build BTCPayServer.Plugins.BitcoinInspector/BTCPayServer.Plugins.BitcoinInspector.csproj`
+also runs this automatically when native inputs change.
+
 The setup uses the GitHub C# generator dependency:
 
 `https://github.com/chavic/uniffi-bindgen-cs` (branch `chavic/uniffi-0-30-csharp-gap-fixes`)
@@ -118,12 +121,19 @@ The page requires an authenticated BTCPay server-admin user (`CanModifyServerSet
 
 ## Local Setup and Test
 
-These steps assume Linux and run from the repository root.
+These steps run from the repository root and support Linux + macOS.
 
 1. Install required tooling:
-   - Docker + Docker Compose
-   - .NET 8 SDK/runtime (`dotnet-sdk-8.0`, `dotnet-runtime-8.0`, `aspnet-runtime-8.0`)
-   - Rust toolchain (`cargo`, `rustc`)
+   - Linux:
+     - Docker + Docker Compose
+     - .NET 8 SDK/runtime (`dotnet-sdk-8.0`, `dotnet-runtime-8.0`, `aspnet-runtime-8.0`)
+     - Rust toolchain (`cargo`, `rustc`)
+   - macOS (MacBook):
+     - Xcode Command Line Tools: `xcode-select --install`
+     - Homebrew
+     - .NET 8 SDK/runtime: `brew install dotnet@8`
+     - Rust toolchain: `brew install rustup-init && rustup-init -y`
+     - Docker Desktop (or an equivalent Docker engine with Compose)
 
 2. Ensure submodules are present:
 
@@ -139,22 +149,31 @@ docker compose up -d dev
 cd ../..
 ```
 
-4. Build native artifacts and plugin assembly:
+4. Build plugin (auto-generates native bindings/artifacts when needed):
+
+```bash
+dotnet build BTCPayServer.Plugins.BitcoinInspector/BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug
+```
+
+Manual fallback (explicit native generation):
 
 ```bash
 bash BTCPayServer.Plugins.BitcoinInspector/Native/csharp/scripts/generate_bindings.sh
-dotnet build BTCPayServer.Plugins.BitcoinInspector/BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug
+dotnet build BTCPayServer.Plugins.BitcoinInspector/BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug -p:BitcoinInspectorAutoGenerateNativeBindings=false
 ```
 
 5. Install plugin into BTCPay local plugin folder:
 
 ```bash
+LIB_NAME=libbitcoin_inspector_native.so
+if [ "$(uname -s)" = "Darwin" ]; then LIB_NAME=libbitcoin_inspector_native.dylib; fi
+
 mkdir -p ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector
 cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/BTCPayServer.Plugins.BitcoinInspector.dll \
   ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
 cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/BTCPayServer.Plugins.BitcoinInspector.deps.json \
   ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
-cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/libbitcoin_inspector_native.so \
+cp BTCPayServer.Plugins.BitcoinInspector/bin/Debug/net8.0/$LIB_NAME \
   ~/.btcpayserver/Plugins/BTCPayServer.Plugins.BitcoinInspector/
 ```
 

@@ -6,6 +6,20 @@ The plugin runtime path uses these UniFFI-generated bindings for native interop.
 
 ## Generate bindings
 
+The plugin project build now auto-generates bindings/native artifacts when inputs change:
+
+```bash
+dotnet build ../../BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug
+```
+
+You can disable auto-generation with:
+
+```bash
+dotnet build ../../BTCPayServer.Plugins.BitcoinInspector.csproj -c Debug -p:BitcoinInspectorAutoGenerateNativeBindings=false
+```
+
+Manual fallback:
+
 From this directory:
 
 ```bash
