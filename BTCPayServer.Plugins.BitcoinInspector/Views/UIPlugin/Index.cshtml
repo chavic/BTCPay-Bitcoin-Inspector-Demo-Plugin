@@ -8,13 +8,14 @@
 <p class="text-muted mb-4">Native engine: <code>@Model.NativeVersion</code></p>
 
 <style>
-    #inspector-json {
-        margin: 0;
-        padding: 0.75rem;
-        border: 1px solid var(--btcpay-border-color, var(--bs-border-color));
-        border-radius: var(--bs-border-radius);
-        background-color: var(--btcpay-body-bg, var(--bs-body-bg));
-        white-space: pre-wrap;
+    #inspector-fields dt,
+    #inspector-fields dd {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    #inspector-json-raw {
+        white-space: pre;
         overflow-wrap: anywhere;
         word-break: break-word;
     }
@@ -53,10 +54,17 @@
     </div>
 </div>
 
-<div class="card d-none" id="inspector-json-card">
+<div class="card d-none" id="inspector-payload-card">
     <div class="card-body">
-        <h5 class="card-title">JSON</h5>
-        <pre class="font-monospace mb-0" id="inspector-json"></pre>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0">Payload</h5>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="inspector-copy-json">Copy JSON</button>
+        </div>
+        <dl class="row mb-0" id="inspector-fields"></dl>
+        <details class="mt-3" id="inspector-raw-wrapper">
+            <summary class="cursor-pointer">Raw JSON</summary>
+            <textarea class="form-control font-monospace mt-2" id="inspector-json-raw" rows="12" readonly spellcheck="false"></textarea>
+        </details>
     </div>
 </div>
 
@@ -66,18 +74,90 @@
         const runButton = document.getElementById('inspector-run');
         const errorBox = document.getElementById('inspector-error');
         const summaryCard = document.getElementById('inspector-summary-card');
-        const jsonCard = document.getElementById('inspector-json-card');
-        const jsonOutput = document.getElementById('inspector-json');
+        const payloadCard = document.getElementById('inspector-payload-card');
+        const payloadFields = document.getElementById('inspector-fields');
+        const rawJsonOutput = document.getElementById('inspector-json-raw');
+        const rawWrapper = document.getElementById('inspector-raw-wrapper');
+        const copyJsonButton = document.getElementById('inspector-copy-json');
 
         const outNetwork = document.getElementById('out-network');
         const outAddressType = document.getElementById('out-address-type');
         const outScriptPubKey = document.getElementById('out-script-pub-key');
         const outPj = document.getElementById('out-pj');
 
+        function formatValue(value) {
+            if (value === null) {
+                return 'null';
+            }
+            if (typeof value === 'object') {
+                try {
+                    return JSON.stringify(value);
+                } catch {
+                    return '[unserializable object]';
+                }
+            }
+            return String(value);
+        }
+
+        function flattenPayload(value, prefix, entries) {
+            if (value === null || typeof value !== 'object') {
+                entries.push([prefix || 'value', formatValue(value)]);
+                return;
+            }
+
+            if (Array.isArray(value)) {
+                if (value.length === 0) {
+                    entries.push([prefix || 'value', '[]']);
+                    return;
+                }
+                value.forEach((item, index) => {
+                    const nextPrefix = prefix ? `${prefix}[${index}]` : `[${index}]`;
+                    flattenPayload(item, nextPrefix, entries);
+                });
+                return;
+            }
+
+            const keys = Object.keys(value);
+            if (keys.length === 0) {
+                entries.push([prefix || 'value', '{}']);
+                return;
+            }
+
+            keys.forEach((key) => {
+                const nextPrefix = prefix ? `${prefix}.${key}` : key;
+                flattenPayload(value[key], nextPrefix, entries);
+            });
+        }
+
+        function renderPayload(payload) {
+            payloadFields.textContent = '';
+            const entries = [];
+            flattenPayload(payload, '', entries);
+
+            const fragment = document.createDocumentFragment();
+            entries.forEach(([key, value]) => {
+                const dt = document.createElement('dt');
+                dt.className = 'col-sm-4 text-muted';
+                dt.textContent = key;
+
+                const dd = document.createElement('dd');
+                dd.className = 'col-sm-8 font-monospace';
+                dd.textContent = value;
+
+                fragment.appendChild(dt);
+                fragment.appendChild(dd);
+            });
+
+            payloadFields.appendChild(fragment);
+        }
+
         function hideResults() {
             summaryCard.classList.add('d-none');
-            jsonCard.classList.add('d-none');
-            jsonOutput.textContent = '';
+            payloadCard.classList.add('d-none');
+            payloadFields.textContent = '';
+            rawJsonOutput.value = '';
+            rawWrapper.open = false;
+            copyJsonButton.textContent = 'Copy JSON';
         }
 
         function showError(message) {
@@ -90,6 +170,25 @@
             errorBox.classList.add('d-none');
             errorBox.textContent = '';
         }
+
+        copyJsonButton.addEventListener('click', async () => {
+            if (!rawJsonOutput.value) {
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(rawJsonOutput.value);
+                copyJsonButton.textContent = 'Copied';
+                setTimeout(() => {
+                    copyJsonButton.textContent = 'Copy JSON';
+                }, 1200);
+            } catch {
+                rawWrapper.open = true;
+                rawJsonOutput.focus();
+                rawJsonOutput.select();
+                copyJsonButton.textContent = 'Select JSON';
+            }
+        });
 
         runButton.addEventListener('click', async () => {
             const value = (input.value || '').trim();
@@ -114,8 +213,9 @@
                     return;
                 }
 
-                jsonOutput.textContent = JSON.stringify(payload, null, 2);
-                jsonCard.classList.remove('d-none');
+                rawJsonOutput.value = JSON.stringify(payload, null, 2);
+                renderPayload(payload);
+                payloadCard.classList.remove('d-none');
 
                 if (!payload.ok) {
                     showError(payload.error || 'Native inspector returned an error.');
